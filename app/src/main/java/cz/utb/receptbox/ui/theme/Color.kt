@@ -2,10 +2,10 @@ package cz.utb.receptbox.ui.theme
 
 import androidx.compose.ui.graphics.Color
 
-val Purple80 = Color(0xFFD0BCFF)
-val PurpleGrey80 = Color(0xFFCCC2DC)
-val Pink80 = Color(0xFFEFB8C8)
-
-val Purple40 = Color(0xFF6650a4)
-val PurpleGrey40 = Color(0xFF625b71)
-val Pink40 = Color(0xFF7D5260)
+val Rust = Color(0xFFB23A1E)        // akcent
+val RustSoft = Color(0xFFF6DCD3)    // pilulka za aktívnou ikonou
+val Cream = Color(0xFFF4F0E9)       // pozadie obrazoviek
+val BarCream = Color(0xFFFBF8F3)    // pozadie spodnej lišty
+val Ink = Color(0xFF1C1B1A)         // hlavný text
+val Muted = Color(0xFF6B6661)       // sekundárny text, neaktívne ikony
+val Hairline = Color(0xFFE3DDD4)    // oddeľovače

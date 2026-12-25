@@ -13,6 +13,7 @@ private val LightColors = lightColorScheme(
     background = Cream,
     onBackground = Ink,
     surface = Cream,
+    surfaceContainerLowest = Color.White,
     onSurface = Ink,
     surfaceContainer = BarCream,
     onSurfaceVariant = Muted,

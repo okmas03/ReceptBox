@@ -15,9 +15,13 @@ import cz.utb.receptbox.ui.components.PlaceholderContent
 import cz.utb.receptbox.ui.components.ScreenHeader
 import cz.utb.receptbox.ui.theme.ReceptBoxTheme
 
+// Zatiaľ napevno, neskôr prídu z TheMealDB
+private val categories = listOf("Kuřecí", "Hovězí", "Těstoviny", "Dezerty")
+
 @Composable
 fun RecipesScreen(modifier: Modifier = Modifier) {
     var query by rememberSaveable { mutableStateOf("") }
+    var selectedCategory by rememberSaveable { mutableStateOf<String?>(null) }
 
     Column(modifier.fillMaxSize()) {
         ScreenHeader(title = "Co dnes uvaříte?")
@@ -27,7 +31,13 @@ fun RecipesScreen(modifier: Modifier = Modifier) {
             onFiltersClick = { /* neskôr otvorí filtre */ },
             modifier = Modifier.padding(horizontal = 16.dp)
         )
-        PlaceholderContent("TODO: kategorie, recept dne")
+        CategoryRow(
+            categories = categories,
+            selected = selectedCategory,
+            onSelect = { selectedCategory = it },
+            modifier = Modifier.padding(top = 6.dp)
+        )
+        PlaceholderContent("TODO: recept dne")
     }
 }
 

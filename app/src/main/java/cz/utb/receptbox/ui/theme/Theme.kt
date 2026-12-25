@@ -17,7 +17,8 @@ private val LightColors = lightColorScheme(
     onSurface = Ink,
     surfaceContainer = BarCream,
     onSurfaceVariant = Muted,
-    outlineVariant = Hairline
+    outlineVariant = Hairline,
+    outline = ChipBorder
 )
 
 // Bez dynamic color, aby Android 12+ neprepísal farby z návrhu.

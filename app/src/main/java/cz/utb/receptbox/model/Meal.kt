@@ -4,9 +4,9 @@ data class Meal(
     val id: String,
     val name: String,
     val category: String,
-    val cuisine: String
+    val cuisine: String,
+    val imageUrl: String? = null
 )
-
 /** Ukážkové recepty, kým nenapojíme TheMealDB. */
 val sampleMeals = listOf(
     Meal("1", "Teriyaki Chicken Casserole", "Kuřecí", "Japonská"),

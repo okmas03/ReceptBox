@@ -4,22 +4,23 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.viewmodel.compose.viewModel
 import cz.utb.receptbox.model.Meal
 import cz.utb.receptbox.model.sampleMeals
 import cz.utb.receptbox.ui.components.PlaceholderContent
@@ -27,54 +28,60 @@ import cz.utb.receptbox.ui.components.RecipeCard
 import cz.utb.receptbox.ui.components.ScreenHeader
 import cz.utb.receptbox.ui.theme.ReceptBoxTheme
 
-// Zatiaľ napevno, neskôr prídu z TheMealDB
+// Kategórie v rade čipov. Názvy sa musia zhodovať s MealRepository.
 private val categories = listOf("Kuřecí", "Hovězí", "Těstoviny", "Dezerty")
 
+/** Prepojí ViewModel s obrazovkou. */
 @Composable
-fun RecipesScreen(modifier: Modifier = Modifier) {
-    // 1. Čo si obrazovka pamätá
-    var query by rememberSaveable { mutableStateOf("") }
-    var selectedCategory by rememberSaveable { mutableStateOf<String?>(null) }
-    var favoriteIds by rememberSaveable { mutableStateOf(listOf<String>()) }
+fun RecipesScreen(
+    modifier: Modifier = Modifier,
+    viewModel: RecipesViewModel = viewModel()
+) {
+    RecipesContent(
+        state = viewModel.uiState,
+        onQueryChange = viewModel::onQueryChange,
+        onCategorySelect = viewModel::onCategorySelect,
+        onFavoriteClick = viewModel::onFavoriteClick,
+        onRetry = { viewModel.load() },
+        modifier = modifier
+    )
+}
 
-    // 2. Ktoré recepty sa majú zobraziť
-    val isFiltering = query.isNotBlank() || selectedCategory != null
-    val foundMeals = sampleMeals.filter { meal ->
-        meal.name.contains(query.trim(), ignoreCase = true) &&
-                (selectedCategory == null || meal.category == selectedCategory)
-    }
-
-    // 3. Ako to vyzerá
+/** Vzhľad obrazovky, nevie nič o API. */
+@Composable
+private fun RecipesContent(
+    state: RecipesUiState,
+    onQueryChange: (String) -> Unit,
+    onCategorySelect: (String?) -> Unit,
+    onFavoriteClick: (Meal) -> Unit,
+    onRetry: () -> Unit,
+    modifier: Modifier = Modifier
+) {
     Column(modifier.fillMaxSize()) {
         ScreenHeader(title = "Co dnes uvaříte?")
         RecipeSearchBar(
-            query = query,
-            onQueryChange = { query = it },
+            query = state.query,
+            onQueryChange = onQueryChange,
             onFiltersClick = { /* neskôr otvorí filtre */ },
             modifier = Modifier.padding(horizontal = 16.dp)
         )
         CategoryRow(
             categories = categories,
-            selected = selectedCategory,
-            onSelect = { selectedCategory = it },
+            selected = state.selectedCategory,
+            onSelect = onCategorySelect,
             modifier = Modifier.padding(vertical = 12.dp)
         )
 
-        if (foundMeals.isEmpty()) {
-            PlaceholderContent("Nic jsme nenašli")
-        } else {
-            MealGrid(
+        when {
+            state.isLoading -> PlaceholderContent("Načítání receptů…")
+            state.isError -> ErrorContent(onRetry, Modifier.weight(1f))
+            state.meals.isEmpty() -> PlaceholderContent("Nic jsme nenašli")
+            else -> MealGrid(
                 // Pri hľadaní sa "Recept dne" skryje
-                mealOfTheDay = if (isFiltering) null else foundMeals.first(),
-                meals = if (isFiltering) foundMeals else foundMeals.drop(1),
-                favoriteIds = favoriteIds,
-                onFavoriteClick = { meal ->
-                    favoriteIds = if (meal.id in favoriteIds) {
-                        favoriteIds - meal.id
-                    } else {
-                        favoriteIds + meal.id
-                    }
-                },
+                mealOfTheDay = if (state.isFiltering) null else state.mealOfTheDay,
+                meals = state.meals,
+                favoriteIds = state.favoriteIds,
+                onFavoriteClick = onFavoriteClick,
                 onMealClick = { /* neskôr otvorí detail */ },
                 modifier = Modifier.weight(1f)
             )
@@ -87,7 +94,7 @@ fun RecipesScreen(modifier: Modifier = Modifier) {
 private fun MealGrid(
     mealOfTheDay: Meal?,
     meals: List<Meal>,
-    favoriteIds: List<String>,
+    favoriteIds: Set<String>,
     onFavoriteClick: (Meal) -> Unit,
     onMealClick: (Meal) -> Unit,
     modifier: Modifier = Modifier
@@ -137,8 +144,39 @@ private fun SectionTitle(text: String) {
     )
 }
 
+/** Chyba načítania s tlačidlom na nový pokus. */
+@Composable
+private fun ErrorContent(onRetry: () -> Unit, modifier: Modifier = Modifier) {
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(16.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterVertically)
+    ) {
+        Text(
+            text = "Recepty teď nejde načíst. Zkontrolujte připojení k internetu.",
+            textAlign = TextAlign.Center,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+        Button(onClick = onRetry) { Text("Zkusit znovu") }
+    }
+}
+
 @Preview(showBackground = true)
 @Composable
 private fun RecipesScreenPreview() {
-    ReceptBoxTheme { RecipesScreen() }
+    ReceptBoxTheme {
+        RecipesContent(
+            state = RecipesUiState(
+                mealOfTheDay = sampleMeals.first(),
+                meals = sampleMeals.drop(1),
+                isLoading = false
+            ),
+            onQueryChange = {},
+            onCategorySelect = {},
+            onFavoriteClick = {},
+            onRetry = {}
+        )
+    }
 }

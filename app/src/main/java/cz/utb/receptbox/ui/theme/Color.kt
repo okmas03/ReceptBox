@@ -10,3 +10,5 @@ val Ink = Color(0xFF1C1B1A)         // hlavný text
 val Muted = Color(0xFF6B6661)       // sekundárny text, neaktívne ikony
 val Hairline = Color(0xFFE3DDD4)    // oddeľovače
 val ChipBorder = Color(0xFF8C8678)  // okraj nevybraných čipov
+val PhotoSand = Color(0xFFE4C9AD)   // plocha namiesto fotky jedla
+val PhotoText = Color(0xFF5C4632)   // text na tejto ploche

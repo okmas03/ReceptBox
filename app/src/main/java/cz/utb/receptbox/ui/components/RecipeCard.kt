@@ -6,10 +6,12 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Favorite
@@ -23,9 +25,11 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import coil3.compose.AsyncImage
 import cz.utb.receptbox.model.Meal
 import cz.utb.receptbox.model.sampleMeals
 import cz.utb.receptbox.ui.theme.PhotoSand
@@ -56,6 +60,7 @@ fun RecipeCard(
             // Fotka a na nej srdiečko
             Box {
                 MealPhoto(
+                    imageUrl = meal.imageUrl,
                     modifier = if (featured) {
                         Modifier.height(156.dp)
                     } else {
@@ -72,7 +77,7 @@ fun RecipeCard(
                 )
             }
 
-            // Názov a popis
+            // Názov, kategória a kuchyňa
             Column(
                 modifier = Modifier.padding(
                     horizontal = if (featured) 16.dp else 12.dp,
@@ -86,11 +91,10 @@ fun RecipeCard(
                     fontWeight = FontWeight.SemiBold
                 )
                 Text(
-                    text = if (featured) {
-                        "${meal.category} · ${meal.cuisine} kuchyně"
-                    } else {
-                        "${meal.category} · ${meal.cuisine}"
-                    },
+                    // Kuchyňa môže v API chýbať, prázdny údaj sa vynechá
+                    text = listOf(meal.category, meal.cuisine)
+                        .filter { it.isNotBlank() }
+                        .joinToString(" · "),
                     style = if (featured) typography.bodyMedium else typography.bodySmall,
                     color = colors.onSurfaceVariant
                 )
@@ -99,20 +103,29 @@ fun RecipeCard(
     }
 }
 
-/** Zatiaľ len farebná plocha, neskôr sem príde obrázok z TheMealDB. */
+/** Fotka jedla. Kým sa načíta, je vidieť farebná plocha. */
 @Composable
-private fun MealPhoto(modifier: Modifier = Modifier) {
+private fun MealPhoto(imageUrl: String?, modifier: Modifier = Modifier) {
     Box(
         modifier = modifier
             .fillMaxWidth()
             .background(PhotoSand),
         contentAlignment = Alignment.Center
     ) {
-        Text(
-            text = "Foto jídla",
-            style = MaterialTheme.typography.bodySmall,
-            color = PhotoText
-        )
+        if (imageUrl == null) {
+            Text(
+                text = "Foto jídla",
+                style = MaterialTheme.typography.bodySmall,
+                color = PhotoText
+            )
+        } else {
+            AsyncImage(
+                model = "$imageUrl/medium", // menšia verzia, načíta sa rýchlejšie
+                contentDescription = null, // názov receptu je hneď pod fotkou
+                modifier = Modifier.fillMaxSize(),
+                contentScale = ContentScale.Crop // vyplní plochu a oreže okraje
+            )
+        }
     }
 }
 
@@ -159,7 +172,7 @@ private fun RecipeCardPreview() {
                 isFavorite = true,
                 onFavoriteClick = {},
                 onClick = {},
-                modifier = Modifier.size(width = 158.dp, height = 200.dp)
+                modifier = Modifier.width(158.dp)
             )
         }
     }
